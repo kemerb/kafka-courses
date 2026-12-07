@@ -1,0 +1,33 @@
+# Кластер Kafka (3 брокера KRaft + Kafka UI) из практической работы 1 + приложение.
+name: kafka-edu
+
+include:
+  - ../docker-compose.yml
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    environment:
+      BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      TOPIC: my-topic
+      SINGLE_GROUP_ID: single-message-consumer
+      BATCH_GROUP_ID: batch-message-consumer
+      PRODUCE_INTERVAL_SEC: "0.5"
+      BATCH_SIZE: "10"
+    deploy:
+      # Два экземпляра приложения: в каждой группе консьюмеров будет по два участника.
+      replicas: 2
+    restart: unless-stopped
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+    networks:
+      - kafka-net
